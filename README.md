@@ -1,6 +1,6 @@
-# Palestra 🏋️
+# Palestra
 
-A minimal, installable PWA for tracking gym workouts — plans, sets/reps, rest timers, and history. No build step, no backend, no dependencies: just HTML, CSS, and vanilla JS, with data stored locally on your device.
+A minimal, installable PWA for tracking gym workouts — plans, sets/reps, rest timers, and history. No build step, no backend, no dependencies: just HTML, CSS, and vanilla JS, with data stored locally on your device. The interface is in Italian ("palestra" means gym).
 
 **Live app:** https://filippol.github.io/palestra/
 
