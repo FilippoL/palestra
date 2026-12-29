@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0e1110">
+<meta name="description" content="Schede di allenamento, timer e storico. I dati restano sul tuo dispositivo.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
@@ -11,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Palestra</title>
 <style>
-:root{--bg:#0e1110;--card:#171c1a;--card2:#1e2522;--line:#2a3430;--txt:#e9f1ed;--mut:#8b9b93;--acc:#00e676;--acc-d:#00b85c;--warn:#ffb300;--red:#ff5c5c;--r:14px}
+:root{--f:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--bg:#0e1110;--card:#171c1a;--card2:#1e2522;--line:#2a3430;--txt:#e9f1ed;--mut:#8b9b93;--acc:#00e676;--acc-d:#00b85c;--warn:#ffb300;--red:#ff5c5c;--r:14px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -26,7 +27,7 @@ main{padding:14px 16px;max-width:640px;margin:0 auto}
 .card.ok{border-color:var(--acc-d)}
 .pad{padding:14px}
 h2{font-size:17px;margin:0 0 4px}h3{margin:0 0 12px}
-.btn{display:block;width:100%;border:1px solid var(--line);background:var(--card2);color:var(--txt);padding:13px;border-radius:12px;font:600 15px inherit;margin:10px 0 0}
+.btn{display:block;width:100%;border:1px solid var(--line);background:var(--card2);color:var(--txt);padding:13px;border-radius:12px;font:600 15px var(--f);margin:10px 0 0}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#04170c}
 .btn.ghost{background:transparent}
 .btn.danger{color:var(--red);border-color:#5a2b2b;background:transparent}
@@ -38,7 +39,12 @@ h2{font-size:17px;margin:0 0 4px}h3{margin:0 0 12px}
 .row>*{min-width:0}
 .grow{flex:1}
 label{display:block;font-size:12px;color:var(--mut);flex:1}
-input,textarea,select{width:100%;background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px;font:16px inherit;margin-top:3px}
+input,textarea,select{width:100%;background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px;font:16px var(--f);margin-top:3px}
+.vh{position:absolute;width:1px;height:1px;padding:0;border:0;opacity:0;overflow:hidden}
+label:has(.vh){position:relative}
+button:focus-visible,[role=button]:focus-visible,label:focus-within:has(.vh){outline:3px solid #fff;outline-offset:2px}
+.ih:focus-visible{outline-offset:-3px}
+.sheet:focus{outline:0}
 input:focus,textarea:focus{outline:2px solid var(--acc-d);outline-offset:0}
 .ib{border:1px solid var(--line);background:var(--card2);color:var(--txt);border-radius:10px;width:40px;height:40px;font-size:16px;flex:none}
 .ib.x{color:var(--red)}
@@ -65,7 +71,7 @@ input:focus,textarea:focus{outline:2px solid var(--acc-d);outline-offset:0}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 textarea{min-height:44px;resize:vertical}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;background:rgba(14,17,16,.97);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;border:0;background:transparent;color:var(--mut);padding:12px 4px;font:600 12px inherit}
+nav button{flex:1;border:0;background:transparent;color:var(--mut);padding:12px 4px;font:600 12px var(--f)}
 nav button.on{color:var(--acc)}
 nav button b{display:block;font-size:20px;margin-bottom:2px}
 #restbar{position:fixed;left:10px;right:10px;bottom:calc(66px + env(safe-area-inset-bottom));z-index:31;background:var(--card2);border:1px solid var(--acc-d);border-radius:14px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
@@ -79,7 +85,7 @@ nav button b{display:block;font-size:20px;margin-bottom:2px}
 .rrow{display:flex;align-items:center;gap:10px}
 .rrow>div:first-child{flex:1;min-width:0}.rrow small{display:block;opacity:.75;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #rtime{font:700 28px ui-monospace,Menlo,monospace}
-.rbtn{display:flex;gap:6px}.rbtn button{border:1px solid var(--line);background:var(--bg);color:var(--txt);border-radius:10px;padding:10px;font:700 14px inherit}
+.rbtn{display:flex;gap:6px}.rbtn button{border:1px solid var(--line);background:var(--bg);color:var(--txt);border-radius:10px;padding:10px;font:700 14px var(--f)}
 #modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.65);display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--card);width:100%;max-width:640px;max-height:90vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
@@ -90,7 +96,7 @@ nav button b{display:block;font-size:20px;margin-bottom:2px}
 #toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#fff;color:#000;padding:10px 16px;border-radius:20px;font-weight:600;z-index:60;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw}
 #toast.on{opacity:1}
 .tabs{display:flex;background:var(--card);border-radius:12px;padding:4px;margin-bottom:12px}
-.tabs button{flex:1;border:0;background:transparent;color:var(--mut);padding:9px;border-radius:9px;font:600 14px inherit}
+.tabs button{flex:1;border:0;background:transparent;color:var(--mut);padding:9px;border-radius:9px;font:600 14px var(--f)}
 .tabs button.on{background:var(--acc);color:#04170c}
 .big-time{font:800 64px/1 ui-monospace,Menlo,monospace;text-align:center;margin:8px 0}
 .phase{text-align:center;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
@@ -117,7 +123,7 @@ nav button b{display:block;font-size:20px;margin-bottom:2px}
 <header>
   <button id="back" data-act="back" hidden aria-label="Indietro">‹</button>
   <h1 id="title">Schede</h1>
-  <div id="clock" data-act="toWorkout" hidden>00:00</div>
+  <div id="clock" role="button" tabindex="0" aria-label="Torna all'allenamento" data-act="toWorkout" hidden>00:00</div>
 </header>
 <main id="main"></main>
 
@@ -129,13 +135,13 @@ nav button b{display:block;font-size:20px;margin-bottom:2px}
   </div>
 </div>
 
-<nav>
-  <button data-act="nav" data-v="home"><b>▤</b>Schede</button>
-  <button data-act="nav" data-v="history"><b>↗</b>Storico</button>
-  <button data-act="nav" data-v="tools"><b>◔</b>Strumenti</button>
+<nav aria-label="Sezioni">
+  <button data-act="nav" data-v="home"><b aria-hidden="true">▤</b>Schede</button>
+  <button data-act="nav" data-v="history"><b aria-hidden="true">↗</b>Storico</button>
+  <button data-act="nav" data-v="tools"><b aria-hidden="true">◔</b>Strumenti</button>
 </nav>
 <div id="modal" hidden></div>
-<div id="toast"></div>
+<div id="toast" role="status"></div>
 
 <script src="draw.js"></script>
 <script src="data.js"></script>
