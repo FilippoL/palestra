@@ -38,7 +38,8 @@ let S = load();
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Salvataggio non riuscito (memoria piena?)'); }
 }
-try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { /* ignora */ }
+/* chiesto al primo allenamento, non all'apertura: Firefox mostra una richiesta */
+function persist() { try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch (e) { /* ignora */ } }
 
 /* "45″", "30s", "2′", "5 min" → secondi; null se non è un tempo */
 function parseDur(s) {
@@ -169,19 +170,19 @@ function itemCard(it) {
     <input type="text" inputmode="numeric" placeholder="${esc(it.reps)}" value="${esc(s.r)}" data-f="r" data-id="${it.id}" data-i="${i}" aria-label="Ripetizioni serie ${i + 1}">`;
     const isPr = s.d && best && (parseFloat(s.w) || 0) > best.w;
     return `<div class="set ${s.d ? 'd' : ''}"><span class="n" ${isPr ? 'title="Nuovo record"' : ''}>${isPr ? '🏆' : i + 1}</span>${f1}${play}
-    <button class="chk" data-act="chk" data-id="${it.id}" data-i="${i}" aria-label="Serie fatta">✓</button></div>`;
+    <button class="chk" data-act="chk" data-id="${it.id}" data-i="${i}" aria-label="Serie ${i + 1} fatta" aria-pressed="${!!s.d}">✓</button></div>`;
   }).join('');
   let km = 0, min = 0;
   if (cardio) st.forEach(s => { km += parseFloat(s.w) || 0; min += parseMin(s.r); });
   const rest = restOf(it);
   const lastTxt = (l && l.w !== '' ? ` · ultimo ${esc(l.w)} ${cardio ? 'km' : 'kg'}` : '') + (best ? ` · record ${best.w} kg` : '');
   return `<section class="card ${st.length && dn === st.length ? 'ok' : ''}">
-    <div class="ih" data-act="tog" data-id="${it.id}"><div class="th">${media(it, false)}</div>
+    <div class="ih" role="button" tabindex="0" aria-expanded="${!!open}" data-act="tog" data-id="${it.id}"><div class="th">${media(it, false)}</div>
       <div class="im"><b>${esc(it.name)}</b><small>${esc(it.sets)}×${esc(it.reps)} · ${rest ? `pausa ${rest}″` : 'senza pausa'}${lastTxt}</small></div>
       <div class="cnt">${dn}/${st.length}</div></div>
     ${open ? `<div class="body"><div class="big">${media(it, true)}</div>${rows}
       ${cardio && km > 0 && min > 0 ? `<div class="ss" style="margin:4px 0 8px"><span>totale <b>${+km.toFixed(2)}</b> km</span><span><b>${fmt(min * 60)}</b></span><span>passo <b>${paceStr(km, min)}</b></span><span><b>${(km / min * 60).toFixed(1)}</b> km/h</span></div>` : ''}
-      <textarea placeholder="Note (sensazioni, regolazione macchina…)" data-note="${it.id}">${esc(S.active.notes[it.id] || '')}</textarea>
+      <textarea placeholder="Note (sensazioni, regolazione macchina…)" data-note="${it.id}" aria-label="Note">${esc(S.active.notes[it.id] || '')}</textarea>
       <div class="acts"><button class="btn sm" data-act="addSet" data-id="${it.id}">+ serie</button><button class="btn sm" data-act="delSet" data-id="${it.id}">− serie</button>
       <button class="btn sm" data-act="pickDraw" data-id="${it.id}">Disegno / foto</button>${rest ? `<button class="btn sm" data-act="startRestNow" data-id="${it.id}">Timer pausa</button>` : ''}</div></div>` : ''}
   </section>`;
@@ -196,7 +197,7 @@ function vHistory() {
     const st = sessStats(h), prs = h.prs || [];
     const date = new Date(h.date).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' });
     const open = ui.hOpen[h.id];
-    return `<section class="card pad"><div class="row" style="align-items:center;margin:0" data-act="hTog" data-id="${h.id}"><div class="grow"><h2>${esc(h.plan)} · ${esc(h.day)}</h2>
+    return `<section class="card pad"><div class="row" style="align-items:center;margin:0;cursor:pointer" role="button" tabindex="0" aria-expanded="${!!open}" data-act="hTog" data-id="${h.id}"><div class="grow"><h2>${esc(h.plan)} · ${esc(h.day)}</h2>
       <div class="ss"><span><b>${date}</b></span><span>durata <b>${fmt(h.dur)}</b></span>${st.vol ? `<span>volume <b>${Math.round(st.vol)}</b> kg</span>` : ''}${st.km ? `<span>corsa <b>${+st.km.toFixed(2)}</b> km</span>` : ''}<span>~<b>${Math.round(st.kcal)}</b> kcal</span>${prs.length ? `<span>🏆 <b>${prs.length}</b> record</span>` : ''}</div></div><span class="mut">${open ? '▾' : '▸'}</span></div>
       ${open ? st.rows.map(({ e, sec, kcal, vol }) => {
         const pr = prs.find(p => nk(p.name) === nk(e.name));
@@ -418,7 +419,7 @@ function vTools() {
     ${SEED().map(p => `<div class="row" style="align-items:center"><div class="grow"><b>${esc(p.name)}</b><div class="sub" style="margin:0">${esc(p.sub)}</div></div><button class="btn sm" data-act="addSeed" data-k="${p.key}">+ Aggiungi</button></div>`).join('')}</section>
     <section class="card pad"><h2>Backup</h2><div class="sub">I dati restano su questo dispositivo. Esporta un file per salvarli o spostarli.</div>
     <button class="btn" data-act="export">Esporta backup (.json)</button>
-    <label class="btn ghost" style="text-align:center;color:var(--txt);font-size:15px">Importa backup<input type="file" accept="application/json,.json" id="impIn" hidden></label>
+    <label class="btn ghost" style="text-align:center;color:var(--txt);font-size:15px">Importa backup<input type="file" accept="application/json,.json" id="impIn" class="vh"></label>
     <button class="btn danger" data-act="resetAll">Ripristina schede iniziali e cancella tutto</button></section>`;
 }
 
@@ -428,9 +429,9 @@ function vEdit() {
     <label style="margin-top:8px">Periodo / sottotitolo<input data-ep="sub" value="${esc(p.sub || '')}"></label>
     <label style="margin-top:8px">Note<textarea data-ep="note">${esc(p.note || '')}</textarea></label></section>
     ${p.days.map(d => `<section class="card pad"><div class="row"><label>Giorno<input data-ed="${d.id}" value="${esc(d.name)}"></label>
-      <button class="ib" data-act="dayMv" data-d="${d.id}" data-dir="-1">↑</button><button class="ib" data-act="dayMv" data-d="${d.id}" data-dir="1">↓</button><button class="ib x" data-act="delDay" data-d="${d.id}">✕</button></div>
-      ${d.items.map(i => `<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:8px"><div class="row"><div class="th" style="width:64px;height:40px">${media(i, false)}</div><input class="grow" data-ei="${i.id}" data-k="name" value="${esc(i.name)}">
-        <button class="ib" data-act="itMv" data-d="${d.id}" data-id="${i.id}" data-dir="-1">↑</button><button class="ib" data-act="itMv" data-d="${d.id}" data-id="${i.id}" data-dir="1">↓</button><button class="ib x" data-act="delIt" data-d="${d.id}" data-id="${i.id}">✕</button></div>
+      <button class="ib" data-act="dayMv" data-d="${d.id}" data-dir="-1" aria-label="Sposta su">↑</button><button class="ib" data-act="dayMv" data-d="${d.id}" data-dir="1" aria-label="Sposta giù">↓</button><button class="ib x" data-act="delDay" data-d="${d.id}" aria-label="Elimina giorno">✕</button></div>
+      ${d.items.map(i => `<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:8px"><div class="row"><div class="th" style="width:64px;height:40px">${media(i, false)}</div><input class="grow" data-ei="${i.id}" data-k="name" value="${esc(i.name)}" aria-label="Nome esercizio">
+        <button class="ib" data-act="itMv" data-d="${d.id}" data-id="${i.id}" data-dir="-1" aria-label="Sposta su">↑</button><button class="ib" data-act="itMv" data-d="${d.id}" data-id="${i.id}" data-dir="1" aria-label="Sposta giù">↓</button><button class="ib x" data-act="delIt" data-d="${d.id}" data-id="${i.id}" aria-label="Elimina esercizio">✕</button></div>
         <div class="row"><label>Serie<input inputmode="numeric" data-ei="${i.id}" data-k="sets" value="${esc(i.sets)}"></label><label>Rip.<input data-ei="${i.id}" data-k="reps" value="${esc(i.reps)}"></label><label>Pausa ″<input inputmode="numeric" data-ei="${i.id}" data-k="rest" value="${esc(i.rest)}"></label><button class="btn sm" style="height:44px" data-act="pickDraw" data-id="${i.id}">Disegno</button></div>
         <div class="row"><label>Tipo<select data-ei="${i.id}" data-k="kind">${kindOpts(i.kind)}</select></label></div></div>`).join('')}
       <button class="btn ghost" data-act="addEx" data-d="${d.id}">+ Esercizio</button></section>`).join('')}
@@ -448,10 +449,13 @@ function render(keep) {
   else if (v === 'history') { title = 'Storico'; html = vHistory(); }
   else if (v === 'tools') { title = 'Strumenti'; html = vTools(); }
   else html = vHome();
+  /* il ridisegno sostituisce i nodi: il focus torna sullo stesso comando */
+  const f = keep && document.activeElement && document.activeElement.dataset, sel = f && f.act && Object.keys(f).map(k => `[data-${k}="${CSS.escape(f[k])}"]`).join('');
   $('#main').innerHTML = html;
+  const back = sel && $('#main ' + sel); if (back) back.focus({ preventScroll: true });
   $('#title').textContent = title;
   $('#back').hidden = !(v === 'workout' || v === 'edit');
-  $$('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === navOf(ui.view)));
+  $$('nav button').forEach(b => { const on = b.dataset.v === navOf(ui.view); b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   updateClock(); renderRestBar();
   if (v === 'tools') { rDisp(); swDisp(); WU.shown = ''; wuDisp(); pcDisp(); }
   if (ui.scrollTo) { const el = document.getElementById(ui.scrollTo); ui.scrollTo = null; if (el) { el.scrollIntoView(); return; } }
@@ -600,8 +604,22 @@ setInterval(() => {
 }, 250);
 
 /* ---------- modali ---------- */
-function modal(html) { const m = $('#modal'); m.innerHTML = `<div class="sheet">${html}</div>`; m.hidden = false; }
-function closeModal() { const m = $('#modal'); m.hidden = true; m.innerHTML = ''; }
+let opener;
+const behind = off => $$('body > header, body > main, body > nav, #restbar').forEach(x => { x.inert = off; });
+function modal(html) {
+  const m = $('#modal');
+  if (m.hidden) opener = document.activeElement;
+  m.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" tabindex="-1">${html}</div>`; m.hidden = false; behind(true);
+  const s = $('.sheet', m); s.setAttribute('aria-label', $('h3', s).textContent); s.focus();
+}
+function closeModal() {
+  const m = $('#modal'); m.hidden = true; m.innerHTML = ''; behind(false);
+  if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('#modal').hidden) closeModal();
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.getAttribute('role') === 'button') { e.preventDefault(); e.target.click(); }
+});
 const drawGrid = (cur, act) => `<div class="grid">${DRAW.keys().map(({ k, name }) => `<button class="pk ${cur === k ? 'on' : ''}" data-act="${act}" data-k="${k}">${DRAW.svg(k, { first: true })}<br>${esc(name)}</button>`).join('')}</div>`;
 
 const kindOpts = k => `<option value="" ${k ? '' : 'selected'}>Pesi (kg × rip.)</option><option value="cardio" ${k === 'cardio' ? 'selected' : ''}>Corsa / cardio (km, min)</option>`;
@@ -610,7 +628,7 @@ function pickDraw(id) {
   const it = findItem(id); if (!it) return;
   ui.pickId = id;
   modal(`<h3>Disegno · ${esc(it.name)}</h3>
-    <label class="btn pri" style="text-align:center;font-size:15px;margin:0 0 6px">Scatta / carica foto<input type="file" accept="image/*" id="photoIn" data-for="${id}" hidden></label>
+    <label class="btn pri" style="text-align:center;font-size:15px;margin:0 0 6px">Scatta / carica foto<input type="file" accept="image/*" id="photoIn" data-for="${id}" class="vh"></label>
     ${it.photo ? `<button class="btn ghost" data-act="rmPhoto" data-id="${id}">Rimuovi foto</button>` : ''}
     <div class="lab">Oppure scegli un disegno</div>${drawGrid(it.draw, 'setDraw')}
     <button class="btn ghost" data-act="close">Chiudi</button>`);
@@ -623,7 +641,7 @@ function addExModal(dayId) {
     <div class="row"><label>Serie<input id="nx-sets" inputmode="numeric" value="3"></label><label>Rip. / tempo<input id="nx-reps" value="10"></label><label>Pausa ″<input id="nx-rest" inputmode="numeric" value="90"></label></div>
     <label>Tipo<select id="nx-kind">${kindOpts('')}</select></label>
     <div class="sub" style="margin-top:6px">Tempo: scrivi ad es. 45″ o 2′ per avere il conto alla rovescia su ogni serie.</div>
-    <label class="btn" style="text-align:center;font-size:15px">Aggiungi foto (facoltativo)<input type="file" accept="image/*" id="photoIn" data-for="new" hidden></label>
+    <label class="btn" style="text-align:center;font-size:15px">Aggiungi foto (facoltativo)<input type="file" accept="image/*" id="photoIn" data-for="new" class="vh"></label>
     <div class="lab">Disegno</div>${drawGrid('', 'nxDraw')}
     <button class="btn pri" data-act="nxSave">Aggiungi</button><button class="btn ghost" data-act="close">Annulla</button>`);
 }
@@ -649,7 +667,7 @@ function startDay(pid, did) {
   const A = S.active;
   if (A && !(A.pid === pid && A.did === did) && !confirm('Hai un allenamento in corso. Scartarlo e iniziarne un altro?')) return;
   if (!A || A.pid !== pid || A.did !== did) { S.active = { pid, did, start: Date.now(), sets: {}, notes: {} }; S.rest = null; }
-  save(); ui.view = 'workout'; ui.plan = pid; ui.day = did; render(); wake();
+  save(); persist(); ui.view = 'workout'; ui.plan = pid; ui.day = did; render(); wake();
 }
 function finish() {
   const A = S.active, p = getPlan(A.pid), d = getDay(p, A.did), entries = [];
@@ -771,7 +789,7 @@ document.addEventListener('click', e => {
       const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = `palestra-backup-${new Date().toISOString().slice(0, 10)}.json`;
       document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(l.href), 2000); break;
     }
-    case 'resetAll': if (confirm('Cancellare TUTTO (schede modificate, storico) e ripristinare le schede iniziali?')) { S = { plans: SEED(), history: [], active: null, rest: null, settings: S.settings }; save(); unwake(); toast('Ripristinato'); render(); } break;
+    case 'resetAll': if (confirm('Cancellare TUTTO (schede modificate, storico) e ripristinare le schede iniziali?')) { S = { plans: SEED(), history: [], active: null, rest: null, settings: S.settings, seedV: SEED_V }; save(); unwake(); toast('Ripristinato'); render(); } break;
   }
 });
 
